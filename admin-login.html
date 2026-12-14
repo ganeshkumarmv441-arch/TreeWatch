@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login | TreeWatch</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-page">
+  <header class="topbar glass-header">
+    <a class="brand" href="index.html">
+      <span class="brand-icon">🌳</span>
+      <span>TreeWatch</span>
+    </a>
+    <a class="back-link" href="index.html">← Back to Home</a>
+  </header>
+
+  <main class="auth-layout">
+    <section class="auth-side admin-side">
+      <span class="eyebrow">TREEWATCH MANAGEMENT</span>
+      <h1>Manage records.<br>Support better care.</h1>
+      <p>Audit tree registries, map spatial distributions, generate printable QR tags, and publish expert arboricultural consultations.</p>
+      <div class="auth-badges">
+        <span class="pill">🗺️ GIS Map Overview</span>
+        <span class="pill">🏷️ QR Label Generator</span>
+        <span class="pill">🛡️ Access Governance</span>
+      </div>
+      <div class="auth-leaf">🛡️</div>
+    </section>
+
+    <section class="auth-card">
+      <div class="portal-label admin-label">ADMIN PORTAL</div>
+      <h2>Administrator sign in</h2>
+      <p class="muted">Authorised project coordinators and arborists only.</p>
+
+      <form id="loginForm">
+        <label for="email">Admin email</label>
+        <input id="email" type="email" placeholder="admin@treewatch.in" required>
+
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Enter password" required>
+
+        <button class="btn btn-dark full" type="submit">Login to Admin Portal</button>
+        <p id="error" class="error"></p>
+      </form>
+
+      <div class="demo-box">
+        <b>Demo Admin:</b> <code>admin@treewatch.in</code> / <code>admin123</code><br>
+        <b>Super Admin (Approvals):</b> <code>owner@treewatch.in</code> / <code>owner123</code>
+      </div>
+
+      <div class="request-access">
+        <h3>Request admin permission</h3>
+        <p class="muted">Submit your details below. Sign-in is enabled once the Super Admin approves your request.</p>
+        <form id="requestForm">
+          <label for="requestName">Full name</label>
+          <input id="requestName" type="text" placeholder="Your full name" required>
+
+          <label for="requestEmail">Email address</label>
+          <input id="requestEmail" type="email" placeholder="coordinator@domain.com" required>
+
+          <label for="requestPassword">Create password</label>
+          <input id="requestPassword" type="password" minlength="6" placeholder="Minimum 6 characters" required>
+
+          <button class="btn btn-light full" type="submit">Submit Access Request</button>
+          <p id="requestMessage" class="success"></p>
+        </form>
+      </div>
+
+      <p class="switch-auth">Are you a community user? <a href="user-login.html">User Login →</a></p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => setupLogin('admin'));
+  </script>
+</body>
+</html>

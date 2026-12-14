@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Portal Login &amp; Sign Up | TreeWatch</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-page">
+  <header class="topbar glass-header">
+    <a class="brand" href="index.html">
+      <span class="brand-icon">🌳</span>
+      <span>TreeWatch</span>
+    </a>
+    <a class="back-link" href="index.html">← Back to Home</a>
+  </header>
+
+  <main class="auth-layout">
+    <section class="auth-side user-side">
+      <span class="eyebrow">TREEWATCH COMMUNITY</span>
+      <h1>Stay connected<br>to the trees around you.</h1>
+      <p>Register local trees, capture live GPS coordinates, upload dated photographs, scan QR tags, and review expert consultation notes.</p>
+      <div class="auth-badges">
+        <span class="pill">🌿 Community Reporting</span>
+        <span class="pill">📍 Auto-Geocoding</span>
+        <span class="pill">📷 QR Camera Scan</span>
+      </div>
+      <div class="auth-leaf">🌿</div>
+    </section>
+
+    <section class="auth-card">
+      <div class="portal-label user-label">USER PORTAL</div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <div id="loginPanel">
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in to view and contribute tree observation records.</p>
+        <form id="loginForm">
+          <label for="email">Email address</label>
+          <input id="email" type="email" placeholder="user@treewatch.in" required>
+
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="Enter password" required>
+
+          <button class="btn btn-primary full" type="submit">Login to User Portal</button>
+          <p id="error" class="error"></p>
+        </form>
+
+        <div class="demo-box">
+          <b>Demo User Credentials</b><br>
+          Email: <code>user@treewatch.in</code> &nbsp;|&nbsp; Password: <code>tree123</code>
+        </div>
+      </div>
+
+      <div id="registerPanel" class="hidden">
+        <h2>Join TreeWatch</h2>
+        <p class="muted">Create a community observer account to log trees.</p>
+        <form id="registerForm">
+          <label for="regName">Full name</label>
+          <input id="regName" type="text" placeholder="e.g. Ananya Rao" required>
+
+          <label for="regEmail">Email address</label>
+          <input id="regEmail" type="email" placeholder="ananya@example.com" required>
+
+          <label for="regPassword">Create password (min 6 chars)</label>
+          <input id="regPassword" type="password" minlength="6" placeholder="Choose a password" required>
+
+          <button class="btn btn-primary full" type="submit">Create Account &amp; Enter</button>
+          <p id="regMessage" class="error"></p>
+        </form>
+      </div>
+
+      <p class="switch-auth">Are you an administrator? <a href="admin-login.html">Go to Admin Login →</a></p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => setupLogin('user'));
+  </script>
+</body>
+</html>

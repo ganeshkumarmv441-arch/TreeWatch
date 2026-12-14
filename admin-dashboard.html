@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | TreeWatch</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-page">
+  <header class="dashboard-top glass-header">
+    <a class="brand" href="index.html">
+      <span class="brand-icon">🌳</span>
+      <span>TreeWatch</span>
+    </a>
+    <div class="top-right">
+      <span class="role-chip admin-chip">ADMIN PORTAL</span>
+      <span id="welcomeName" class="user-greeting">Administrator</span>
+      <button id="logoutBtn" class="logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside class="sidebar admin-sidebar">
+      <div class="side-title">MANAGEMENT</div>
+      <a class="active" href="#overview">▦ Overview</a>
+      <a href="#map-section">🗺️ Spatial Map</a>
+      <a href="#manage">➕ Add / Inspect Tree</a>
+      <a href="#records">📋 Tree Registry</a>
+      <div class="sidebar-bottom">Admin Workspace<br>TreeWatch Control</div>
+    </aside>
+
+    <main class="main-content">
+      <section id="overview" class="page-heading">
+        <div>
+          <span class="eyebrow">ADMIN WORKSPACE</span>
+          <h1>Tree records &amp; GIS management</h1>
+          <p>Maintain spatial tree records, append date-wise multi-photo inspections, and generate QR field tags.</p>
+        </div>
+        <div class="heading-actions">
+          <button id="scanQrAdminBtn" class="btn btn-dark btn-sm" type="button">📷 Scan Tree QR</button>
+          <div class="date-pill" id="today"></div>
+        </div>
+      </section>
+
+      <section class="panel hidden" id="accessPanel">
+        <div class="panel-heading">
+          <div>
+            <h2>Pending admin access requests</h2>
+            <p>Super Admin governance: approve or reject coordinator access requests.</p>
+          </div>
+          <span class="panel-icon">🔐</span>
+        </div>
+        <div id="adminRequests"></div>
+      </section>
+
+      <section class="stats-grid" id="adminStats"></section>
+
+      <section id="map-section" class="panel map-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Geospatial Tree Registry Map</h2>
+            <p>Interactive overview of all mapped trees. Click a pin to inspect date-wise history or edit the record.</p>
+          </div>
+          <span class="panel-icon">🌍</span>
+        </div>
+        <div id="adminTreeMap" class="leaflet-map-box"></div>
+      </section>
+
+      <section class="admin-columns" id="manage">
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2 id="formTitle">Register a tree</h2>
+              <p>Add a new specimen or append a new dated inspection (with multiple photos) to an existing Tree ID.</p>
+            </div>
+            <span class="panel-icon">🌲</span>
+          </div>
+
+          <form id="treeForm" class="tree-form">
+            <input type="hidden" id="editId">
+
+            <div class="form-row">
+              <div>
+                <label for="treeName">Tree name *</label>
+                <input id="treeName" required placeholder="e.g. Neem Tree">
+              </div>
+              <div>
+                <label for="treeId">Tree ID (QR identifier) *</label>
+                <input id="treeId" required placeholder="e.g. TW-001">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div>
+                <label for="species">Species (if known)</label>
+                <input id="species" placeholder="e.g. Azadirachta indica">
+              </div>
+              <div>
+                <label for="obsDate">Inspection / observation date *</label>
+                <input id="obsDate" type="date" required>
+              </div>
+            </div>
+
+            <div class="location-box">
+              <div class="location-box-head">
+                <div>
+                  <b>📍 Coordinates &amp; Site Address</b>
+                  <small id="locStatus" class="loc-status">Use Live Location or enter coordinates manually</small>
+                </div>
+                <button id="liveLocBtn" class="btn btn-primary btn-sm" type="button">📡 Live Location</button>
+              </div>
+
+              <div class="gps-row">
+                <div>
+                  <label for="lat">Latitude</label>
+                  <input id="lat" type="number" step="any" placeholder="13.0358">
+                </div>
+                <div>
+                  <label for="lng">Longitude</label>
+                  <input id="lng" type="number" step="any" placeholder="77.5970">
+                </div>
+                <div>
+                  <label for="pincode">Pincode</label>
+                  <input id="pincode" type="text" placeholder="560024">
+                </div>
+              </div>
+
+              <div class="form-row triple-row">
+                <div>
+                  <label for="location">Landmark / Site *</label>
+                  <input id="location" required placeholder="Campus / park / gate">
+                </div>
+                <div>
+                  <label for="street">Street / Locality</label>
+                  <input id="street" placeholder="Road or sector">
+                </div>
+                <div>
+                  <label for="city">City / District</label>
+                  <input id="city" placeholder="Bengaluru">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div>
+                <label for="status">Screening status *</label>
+                <select id="status">
+                  <option value="Monitoring">Monitoring</option>
+                  <option value="Further inspection recommended">Further inspection recommended</option>
+                  <option value="Expert review">Expert review</option>
+                  <option value="No major visible change recorded">No major visible change recorded</option>
+                </select>
+              </div>
+              <div>
+                <label for="photo">Photographs (select one or multiple)</label>
+                <input id="photo" type="file" accept="image/*" multiple>
+              </div>
+            </div>
+
+            <div id="photoPreviewWrap" class="photo-gallery-preview hidden">
+              <div class="photo-gallery-head">
+                <small id="photoCountLabel">0 photos selected</small>
+                <button id="clearPhotoBtn" type="button" class="btn btn-light btn-sm">Clear all photos</button>
+              </div>
+              <div id="photoPreviewGrid" class="preview-thumb-grid"></div>
+            </div>
+
+            <label>Visible checklist observations</label>
+            <div class="check-grid">
+              <label><input type="checkbox" id="leaves"> Leaves / leaf colour concern</label>
+              <label><input type="checkbox" id="branches"> Dry or damaged branches</label>
+              <label><input type="checkbox" id="bark"> Bark / trunk damage</label>
+              <label><input type="checkbox" id="canopy"> Sparse canopy / leaf loss</label>
+              <label><input type="checkbox" id="buds"> Buds or new shoots observed</label>
+              <label><input type="checkbox" id="soil"> Soil appears very dry / waterlogged</label>
+            </div>
+
+            <label for="notes">Observation notes</label>
+            <textarea id="notes" rows="3" placeholder="Record objective visual observations for this date..."></textarea>
+
+            <div class="expert-box">
+              <h3>Expert consultation record</h3>
+              <div class="form-row">
+                <div>
+                  <label for="expert">Expert / role (optional)</label>
+                  <input id="expert" placeholder="e.g. Certified Arborist">
+                </div>
+                <div>
+                  <label for="expertDate">Consultation date</label>
+                  <input id="expertDate" type="date">
+                </div>
+              </div>
+              <label for="advice">Expert advice / recommended next step</label>
+              <textarea id="advice" rows="2" placeholder="Document professional recommendations..."></textarea>
+              <label class="check-inline">
+                <input id="reviewed" type="checkbox"> Mark this update as expert-reviewed
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-dark" type="submit" id="saveBtn">Save Tree Record</button>
+              <button id="resetFormBtn" class="btn btn-light" type="button">Clear Form</button>
+            </div>
+            <p id="formMessage" class="success"></p>
+          </form>
+        </div>
+
+        <div class="panel workflow-panel">
+          <h2>Field &amp; Data Protocol</h2>
+          <div class="workflow-step">
+            <span>1</span>
+            <div>
+              <b>Identify &amp; Geotag</b>
+              <p>Assign a unique ID and capture live coordinates &amp; pincode.</p>
+            </div>
+          </div>
+          <div class="workflow-step">
+            <span>2</span>
+            <div>
+              <b>Multi-Photo Screening</b>
+              <p>Upload multiple angles (canopy, trunk, base) per dated inspection.</p>
+            </div>
+          </div>
+          <div class="workflow-step">
+            <span>3</span>
+            <div>
+              <b>Generate QR Tag</b>
+              <p>Print a weatherproof QR code label for on-site scanning.</p>
+            </div>
+          </div>
+          <div class="workflow-step">
+            <span>4</span>
+            <div>
+              <b>Date-Wise History</b>
+              <p>Every visit is stored chronologically under the same QR ID.</p>
+            </div>
+          </div>
+          <div class="workflow-step">
+            <span>5</span>
+            <div>
+              <b>Escalate to Specialists</b>
+              <p>Flag structural or biological risks for certified arborists.</p>
+            </div>
+          </div>
+          <div class="warning-note">
+            <b>Safety Protocol:</b> Never climb, cut, drill, peel bark, or stand beneath unstable limbs during routine inspections.
+          </div>
+        </div>
+      </section>
+
+      <section class="section-head" id="records">
+        <div>
+          <h2>All tree records</h2>
+          <p>Inspect date-wise histories, generate printable QR tags, add new inspections, or remove entries.</p>
+        </div>
+        <div class="section-tools">
+          <input id="adminSearch" class="search" placeholder="Search ID, name, city, pincode...">
+        </div>
+      </section>
+
+      <div id="adminTrees" class="table-wrap"></div>
+    </main>
+  </div>
+
+  <div id="treeModal" class="modal hidden" role="dialog" aria-modal="true"></div>
+  <div id="qrModal" class="modal hidden" role="dialog" aria-modal="true"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => initAdminDashboard());
+  </script>
+</body>
+</html>

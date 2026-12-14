@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard | TreeWatch</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-page">
+  <header class="dashboard-top glass-header">
+    <a class="brand" href="index.html">
+      <span class="brand-icon">🌳</span>
+      <span>TreeWatch</span>
+    </a>
+    <div class="top-right">
+      <span class="role-chip">USER PORTAL</span>
+      <span id="welcomeName" class="user-greeting">Observer</span>
+      <button id="logoutBtn" class="logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="side-title">NAVIGATION</div>
+      <a class="active" href="#overview">▦ Overview</a>
+      <a href="#add-tree">➕ Log Inspection</a>
+      <a href="#map-section">🗺️ Tree Map</a>
+      <a href="#trees">🌳 Directory</a>
+      <a href="#about">ⓘ Guidelines</a>
+      <div class="sidebar-bottom">TreeWatch Community<br>Field Observation Portal</div>
+    </aside>
+
+    <main class="main-content">
+      <section id="overview" class="page-heading">
+        <div>
+          <span class="eyebrow">COMMUNITY VIEW</span>
+          <h1>Tree monitoring dashboard</h1>
+          <p>Register new trees or append new dated inspections with multiple photos to existing QR-tagged trees.</p>
+        </div>
+        <div class="heading-actions">
+          <button id="scanQrUserBtn" class="btn btn-dark btn-sm" type="button">📷 Scan Tree QR</button>
+          <div class="date-pill" id="today"></div>
+        </div>
+      </section>
+
+      <section class="stats-grid" id="userStats"></section>
+
+      <section id="add-tree" class="panel form-section-panel">
+        <div class="panel-heading">
+          <div>
+            <h2 id="uFormHeading">Log a tree observation</h2>
+            <p>Register a brand-new tree or select an existing registered tree to record another date's inspection.</p>
+          </div>
+          <span class="panel-icon">🌱</span>
+        </div>
+
+        <div class="mode-switch-bar">
+          <button type="button" class="mode-pill active" id="uModeNewBtn">✨ Register New Tree</button>
+          <button type="button" class="mode-pill" id="uModeExistingBtn">📅 Add Inspection to Existing Tree</button>
+        </div>
+
+        <div id="uExistingPickerWrap" class="existing-picker-box hidden">
+          <label for="uExistingTreeSelect">Select registered tree (by ID / QR) *</label>
+          <select id="uExistingTreeSelect">
+            <option value="">-- Choose an existing tree --</option>
+          </select>
+          <small class="loc-status">Appends a new dated inspection and photos to this tree's timeline under its existing QR code.</small>
+        </div>
+
+        <form id="userTreeForm" class="tree-form">
+          <div class="form-row">
+            <div>
+              <label for="uTreeName">Tree common name *</label>
+              <input id="uTreeName" required placeholder="e.g. Rain Tree / Banyan">
+            </div>
+            <div>
+              <label for="uTreeId">Tree ID (QR identifier) *</label>
+              <input id="uTreeId" required placeholder="e.g. TW-004">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="uSpecies">Species (if known)</label>
+              <input id="uSpecies" placeholder="Leave blank if uncertain">
+            </div>
+            <div>
+              <label for="uObsDate">Inspection / observation date *</label>
+              <input id="uObsDate" type="date" required>
+            </div>
+          </div>
+
+          <div class="location-box" id="uLocationBox">
+            <div class="location-box-head">
+              <div>
+                <b>📍 Geolocation &amp; Address</b>
+                <small id="uLocStatus" class="loc-status">Click Live Location to auto-detect GPS &amp; address</small>
+              </div>
+              <button id="uLiveLocBtn" class="btn btn-primary btn-sm" type="button">📡 Live Location</button>
+            </div>
+
+            <div class="gps-row">
+              <div>
+                <label for="uLat">Latitude</label>
+                <input id="uLat" type="number" step="any" placeholder="e.g. 13.0358">
+              </div>
+              <div>
+                <label for="uLng">Longitude</label>
+                <input id="uLng" type="number" step="any" placeholder="e.g. 77.5970">
+              </div>
+              <div>
+                <label for="uPincode">Pincode</label>
+                <input id="uPincode" type="text" placeholder="e.g. 560024">
+              </div>
+            </div>
+
+            <div class="form-row triple-row">
+              <div>
+                <label for="uLandmark">Landmark / Site *</label>
+                <input id="uLandmark" required placeholder="Park, campus, or junction">
+              </div>
+              <div>
+                <label for="uStreet">Street / Locality</label>
+                <input id="uStreet" placeholder="Road or neighborhood">
+              </div>
+              <div>
+                <label for="uCity">City / District</label>
+                <input id="uCity" placeholder="e.g. Bengaluru">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="uStatus">Screening status for this date *</label>
+              <select id="uStatus">
+                <option value="No major visible change recorded">No major visible change recorded</option>
+                <option value="Monitoring">Monitoring</option>
+                <option value="Further inspection recommended">Further inspection recommended</option>
+                <option value="Expert review">Expert review</option>
+              </select>
+            </div>
+            <div>
+              <label for="uPhoto">Tree photographs (select one or multiple)</label>
+              <input id="uPhoto" type="file" accept="image/*" multiple>
+            </div>
+          </div>
+
+          <div id="uPhotoPreviewWrap" class="photo-gallery-preview hidden">
+            <div class="photo-gallery-head">
+              <small id="uPhotoCountLabel">0 photos selected</small>
+              <button id="uClearPhotoBtn" type="button" class="btn btn-light btn-sm">Clear all photos</button>
+            </div>
+            <div id="uPhotoPreviewGrid" class="preview-thumb-grid"></div>
+          </div>
+
+          <label>Visible checklist observations</label>
+          <div class="check-grid">
+            <label><input type="checkbox" id="uLeaves"> Leaves / leaf colour concern</label>
+            <label><input type="checkbox" id="uBranches"> Dry or damaged branches</label>
+            <label><input type="checkbox" id="uBark"> Bark / trunk damage</label>
+            <label><input type="checkbox" id="uCanopy"> Sparse canopy / leaf loss</label>
+            <label><input type="checkbox" id="uBuds"> Buds or new shoots observed</label>
+            <label><input type="checkbox" id="uSoil"> Soil very dry / waterlogged</label>
+          </div>
+
+          <label for="uNotes">Field observation notes</label>
+          <textarea id="uNotes" rows="3" placeholder="Describe visible condition objectively for this inspection date..."></textarea>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="uSubmitBtn">Save Inspection Record</button>
+            <button id="uResetFormBtn" class="btn btn-light" type="button">Reset Form</button>
+          </div>
+          <p id="uFormMessage" class="success"></p>
+        </form>
+      </section>
+
+      <section id="map-section" class="panel map-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Interactive Tree Map</h2>
+            <p>Click any marker to inspect tree status, coordinates, and date-wise inspection history.</p>
+          </div>
+          <span class="panel-icon">🗺️</span>
+        </div>
+        <div id="userTreeMap" class="leaflet-map-box"></div>
+      </section>
+
+      <section class="section-head" id="trees">
+        <div>
+          <h2>Registered trees</h2>
+          <p>Select any card to inspect its date-wise observation timeline, photo galleries, and expert advice.</p>
+        </div>
+        <div class="section-tools">
+          <select id="userStatusFilter" class="filter-select" aria-label="Filter by status">
+            <option value="ALL">All Statuses</option>
+            <option value="No major visible change recorded">Healthy / No Major Change</option>
+            <option value="Monitoring">Monitoring</option>
+            <option value="Further inspection recommended">Further Inspection</option>
+            <option value="Expert review">Expert Review</option>
+          </select>
+          <input id="treeSearch" class="search" placeholder="Search name, ID, city, pincode...">
+        </div>
+      </section>
+
+      <section id="userTrees" class="tree-grid"></section>
+
+      <section class="info-banner" id="about">
+        <b>Safety &amp; Screening Notice:</b> Status labels represent visual screening summaries based on recorded observations. Never climb, cut, drill, or peel bark from any tree, and maintain safe distance from unstable limbs.
+      </section>
+    </main>
+  </div>
+
+  <div id="treeModal" class="modal hidden" role="dialog" aria-modal="true"></div>
+  <div id="qrModal" class="modal hidden" role="dialog" aria-modal="true"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => initUserDashboard());
+  </script>
+</body>
+</html>

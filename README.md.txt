@@ -1,6 +1,6 @@
 # TreeWatch — Smart Tree Monitoring, Mapping & QR Registry
 
-TreeWatch is a responsive multi-page web application for registering, mapping, screening, and tracking urban and campus trees using interactive Leaflet maps, parallel reverse-geocoding, printable QR field tags, and camera-based QR scanning.
+TreeWatch is a responsive multi-page web application for registering, mapping, screening, and tracking urban and campus trees using interactive Leaflet maps, parallel reverse-geocoding, printable QR field tags, camera-based QR scanning, and photo-based tree disease screening with Google Lens integration.
 
 ---
 
@@ -10,10 +10,10 @@ Ensure all 8 files remain in the same root directory:
 1. `index.html` — Landing page with feature overview, workflow highlights, and portal navigation.
 2. `user-login.html` — Community User sign-in and account registration page.
 3. `admin-login.html` — Administrator sign-in and Super Admin access-request page.
-4. `user-dashboard.html` — Community dashboard for logging trees, live GPS auto-fill, photo uploads, map exploration, and QR scanning.
-5. `admin-dashboard.html` — Administrator workspace with stat cards, spatial Leaflet map, QR tag generator, observation history management, and access approvals.
-6. `styles.css` — Shared responsive stylesheet with frosted-glass header, botanical gradients, stat cards, and modal animations.
-7. `app.js` — Shared application state, geolocation + parallel reverse geocoding, Leaflet map rendering, QR generation/scanning, and image compression.
+4. `user-dashboard.html` — Community dashboard for logging trees, live GPS auto-fill, photo uploads, Google Lens / photo disease screening, map exploration, and QR scanning.
+5. `admin-dashboard.html` — Administrator workspace with stat cards, spatial Leaflet map, QR tag generator, Google Lens / photo disease screening, observation history management, and access approvals.
+6. `styles.css` — Shared responsive stylesheet with frosted-glass header, botanical gradients, stat cards, disease screening panel, and modal animations.
+7. `app.js` — Shared application state, geolocation + parallel reverse geocoding, Leaflet map rendering, QR generation/scanning, image compression, and Google Lens / Google AI photo disease analysis.
 8. `README.md.txt` — Setup, browser permission requirements, and usage guide.
 
 ---
@@ -64,3 +64,17 @@ Because modern browsers restrict **Camera access (`html5-qrcode`)** and **Geoloc
   - Users and Admins click **Scan Tree QR** to scan tags via device camera (`html5-qrcode`) or look up IDs manually.
 - **Client-Side Persistence & Image Compression:**
   - Uploaded photos are automatically resized and JPEG-compressed on an HTML5 `<canvas>` before saving to `localStorage` so browser storage quotas are preserved.
+
+---
+
+## 5. Google Lens & Photo-Based Disease Screening
+
+- **Automatic Analysis After Photo Upload:**
+  - In both `user-dashboard.html` and `admin-dashboard.html`, uploading one or more tree photos automatically opens the **Google Lens & Photo Disease Screening** panel and populates **Detected / Suspected Disease Name**, **Observed Cause**, and **Suggested Solution / Care Steps**.
+- **Google Lens Visual Search (`🔍 Search in Google Lens` / `🔍 Lens`):**
+  - Clicking **Search in Google Lens** (or the **🔍 Lens** button on any uploaded thumbnail or history photo) copies/downloads the photo and opens `https://lens.google.com/` so you can paste or drop the photo directly into Google Lens to cross-verify disease matches.
+- **Optional Live Google AI (Gemini Vision) Mode:**
+  - Click **⚙️ Google AI Key** inside the disease screening panel and paste a free Google AI Studio API key (`gemini-2.0-flash`). The key is stored only in your browser's `localStorage` and sends the uploaded photo directly to Google's Vision model for structured Disease Name, Cause, and Solution output.
+  - Without an API key, TreeWatch automatically runs an instant on-device visual photo screening fallback so the feature works immediately.
+- **Terms & Disclaimer (Not Final):**
+  - Every screening panel and saved inspection history entry displays a prominent notice stating that disease names, causes, and solutions are **based only on uploaded photos and visual observations and are NOT final**. Always consult a certified arborist or plant pathologist for final diagnosis and treatment.

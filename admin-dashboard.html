@@ -166,6 +166,55 @@
               <div id="photoPreviewGrid" class="preview-thumb-grid"></div>
             </div>
 
+            <!-- Google Photo Disease Analysis & Google Lens Screening -->
+            <div id="aDiseasePanel" class="disease-ai-box hidden">
+              <div class="disease-ai-head">
+                <div>
+                  <span class="disease-badge">GOOGLE LENS &amp; PHOTO DISEASE SCREENING</span>
+                  <h3>Photo-Based Disease Observation</h3>
+                  <small id="aDiseaseStatus" class="loc-status">Upload a tree photo to run preliminary visual disease screening.</small>
+                </div>
+                <div class="disease-actions">
+                  <button id="aAnalyzeDiseaseBtn" type="button" class="btn btn-primary btn-sm">🔬 Re-Analyze Photo</button>
+                  <button id="aOpenGoogleLensBtn" type="button" class="btn btn-lens btn-sm">🔍 Search in Google Lens</button>
+                  <button id="aToggleApiKeyBtn" type="button" class="btn btn-light btn-sm">⚙️ Google AI Key</button>
+                </div>
+              </div>
+
+              <div id="aApiKeyWrap" class="api-key-bar hidden">
+                <label for="aGoogleApiKeyInput">Optional Google AI (Gemini) API Key for live Google Vision analysis</label>
+                <div class="manual-row">
+                  <input id="aGoogleApiKeyInput" type="password" placeholder="Paste Google AI Studio API key (saved locally in browser)">
+                  <button id="aSaveApiKeyBtn" type="button" class="btn btn-dark btn-sm">Save Key</button>
+                  <button id="aClearApiKeyBtn" type="button" class="btn btn-light btn-sm">Remove</button>
+                </div>
+                <small class="loc-status">Without a key, TreeWatch runs instant on-device visual screening and lets you open the photo directly in Google Lens.</small>
+              </div>
+
+              <div id="aDiseaseBasis" class="disease-basis hidden"></div>
+
+              <div class="disease-fields">
+                <div>
+                  <label for="aDiseaseName">Detected / Suspected Disease Name (based on photo)</label>
+                  <input id="aDiseaseName" placeholder="Auto-filled after photo upload (editable with Google Lens findings)">
+                </div>
+                <div class="form-row">
+                  <div>
+                    <label for="aDiseaseCause">Observed Cause</label>
+                    <textarea id="aDiseaseCause" rows="3" placeholder="Probable cause based on visual signs in the photo..."></textarea>
+                  </div>
+                  <div>
+                    <label for="aDiseaseSolution">Suggested Solution / Care Steps</label>
+                    <textarea id="aDiseaseSolution" rows="3" placeholder="Preliminary care steps based on photo observation..."></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <div class="disease-terms-box">
+                <b>Terms &amp; Disclaimer (Not Final):</b> This disease detection, probable cause, and suggested solution are generated <b>based only on uploaded photographs and visual observations</b> (including Google AI / Google Lens visual matching). Results are <b>preliminary and NOT final</b>. Always verify with a certified arborist or plant pathologist before applying chemical treatments or major pruning.
+              </div>
+            </div>
+
             <label>Visible checklist observations</label>
             <div class="check-grid">
               <label><input type="checkbox" id="leaves"> Leaves / leaf colour concern</label>
@@ -218,8 +267,8 @@
           <div class="workflow-step">
             <span>2</span>
             <div>
-              <b>Multi-Photo Screening</b>
-              <p>Upload multiple angles (canopy, trunk, base) per dated inspection.</p>
+              <b>Multi-Photo &amp; Lens Screening</b>
+              <p>Upload multiple angles (canopy, trunk, base) and run photo-based disease screening or Google Lens lookup.</p>
             </div>
           </div>
           <div class="workflow-step">
@@ -244,7 +293,7 @@
             </div>
           </div>
           <div class="warning-note">
-            <b>Safety Protocol:</b> Never climb, cut, drill, peel bark, or stand beneath unstable limbs during routine inspections.
+            <b>Safety &amp; Photo Terms:</b> Photo-based disease findings and Google Lens matches are preliminary and not final. Never climb, cut, drill, peel bark, or stand beneath unstable limbs during routine inspections.
           </div>
         </div>
       </section>

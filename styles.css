@@ -603,7 +603,8 @@ footer {
 .tree-form > label,
 .form-row label,
 .gps-row label,
-.existing-picker-box label {
+.existing-picker-box label,
+.disease-ai-box label {
   display: block;
   font-size: 12px;
   font-weight: 700;
@@ -1082,6 +1083,24 @@ input[readonly] {
   background: var(--red);
 }
 
+.thumb-lens-btn {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(26, 115, 232, 0.92);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+
+.thumb-lens-btn:hover {
+  background: #1558b0;
+}
+
 .check-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1524,12 +1543,18 @@ input[readonly] {
   margin-top: 10px;
 }
 
-.history-photo-grid a {
-  display: block;
+.history-photo-card {
+  position: relative;
   border-radius: 9px;
   overflow: hidden;
   border: 1px solid var(--line);
   aspect-ratio: 4 / 3;
+}
+
+.history-photo-grid a {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .history-photo-grid img {
@@ -1588,6 +1613,116 @@ input[readonly] {
 
 .hidden {
   display: none !important;
+}
+
+/* Google Lens & Photo Disease Screening Panel */
+.disease-ai-box {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #f3f8ff 0%, #f5fbf7 100%);
+  border: 1px solid #c9dceb;
+}
+
+.disease-ai-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.disease-ai-head h3 {
+  font: 800 15px 'Manrope', sans-serif;
+  margin: 4px 0 2px;
+  color: var(--deep);
+}
+
+.disease-badge {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #e1eefc;
+  color: #1a56a8;
+}
+
+.disease-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-lens {
+  background: linear-gradient(135deg, #1a73e8, #1558b0);
+  color: #fff;
+}
+
+.btn-lens:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1665cc, #104996);
+}
+
+.api-key-bar {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #d5e2ee;
+}
+
+.api-key-bar label {
+  margin-top: 0 !important;
+}
+
+.disease-basis {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #d7e6dc;
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.disease-fields {
+  margin-top: 6px;
+}
+
+.disease-terms-box {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: #fff8e6;
+  border: 1px solid #eed79c;
+  color: #6b511b;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.history-disease-card {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #f4f8fc;
+  border: 1px solid #cfe0ef;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.history-disease-card b {
+  color: var(--deep);
+}
+
+.history-disease-disclaimer {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #c8d9e8;
+  font-size: 11px;
+  color: #7c5c19;
+  font-weight: 600;
 }
 
 /* Responsive Breakpoints */

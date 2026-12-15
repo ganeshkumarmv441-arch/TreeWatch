@@ -155,6 +155,55 @@
             <div id="uPhotoPreviewGrid" class="preview-thumb-grid"></div>
           </div>
 
+          <!-- Google Photo Disease Analysis & Google Lens Screening -->
+          <div id="uDiseasePanel" class="disease-ai-box hidden">
+            <div class="disease-ai-head">
+              <div>
+                <span class="disease-badge">GOOGLE LENS &amp; PHOTO DISEASE SCREENING</span>
+                <h3>Photo-Based Disease Observation</h3>
+                <small id="uDiseaseStatus" class="loc-status">Upload a tree photo to run preliminary visual disease screening.</small>
+              </div>
+              <div class="disease-actions">
+                <button id="uAnalyzeDiseaseBtn" type="button" class="btn btn-primary btn-sm">🔬 Re-Analyze Photo</button>
+                <button id="uOpenGoogleLensBtn" type="button" class="btn btn-lens btn-sm">🔍 Search in Google Lens</button>
+                <button id="uToggleApiKeyBtn" type="button" class="btn btn-light btn-sm">⚙️ Google AI Key</button>
+              </div>
+            </div>
+
+            <div id="uApiKeyWrap" class="api-key-bar hidden">
+              <label for="uGoogleApiKeyInput">Optional Google AI (Gemini) API Key for live Google Vision analysis</label>
+              <div class="manual-row">
+                <input id="uGoogleApiKeyInput" type="password" placeholder="Paste Google AI Studio API key (saved locally in browser)">
+                <button id="uSaveApiKeyBtn" type="button" class="btn btn-dark btn-sm">Save Key</button>
+                <button id="uClearApiKeyBtn" type="button" class="btn btn-light btn-sm">Remove</button>
+              </div>
+              <small class="loc-status">Without a key, TreeWatch runs instant on-device visual screening and lets you open the photo directly in Google Lens.</small>
+            </div>
+
+            <div id="uDiseaseBasis" class="disease-basis hidden"></div>
+
+            <div class="disease-fields">
+              <div>
+                <label for="uDiseaseName">Detected / Suspected Disease Name (based on photo)</label>
+                <input id="uDiseaseName" placeholder="Auto-filled after photo upload (editable with Google Lens findings)">
+              </div>
+              <div class="form-row">
+                <div>
+                  <label for="uDiseaseCause">Observed Cause</label>
+                  <textarea id="uDiseaseCause" rows="3" placeholder="Probable cause based on visual signs in the photo..."></textarea>
+                </div>
+                <div>
+                  <label for="uDiseaseSolution">Suggested Solution / Care Steps</label>
+                  <textarea id="uDiseaseSolution" rows="3" placeholder="Preliminary care steps based on photo observation..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="disease-terms-box">
+              <b>Terms &amp; Disclaimer (Not Final):</b> This disease detection, probable cause, and suggested solution are generated <b>based only on uploaded photographs and visual observations</b> (including Google AI / Google Lens visual matching). Results are <b>preliminary and NOT final</b>. Always verify with a certified arborist or plant pathologist before applying chemical treatments or major pruning.
+            </div>
+          </div>
+
           <label>Visible checklist observations</label>
           <div class="check-grid">
             <label><input type="checkbox" id="uLeaves"> Leaves / leaf colour concern</label>
@@ -207,7 +256,7 @@
       <section id="userTrees" class="tree-grid"></section>
 
       <section class="info-banner" id="about">
-        <b>Safety &amp; Screening Notice:</b> Status labels represent visual screening summaries based on recorded observations. Never climb, cut, drill, or peel bark from any tree, and maintain safe distance from unstable limbs.
+        <b>Safety &amp; Screening Notice:</b> Status labels represent visual screening summaries based on recorded observations. Photo-based disease detection and Google Lens results are based only on photographs and are not final diagnoses. Never climb, cut, drill, or peel bark from any tree, and maintain safe distance from unstable limbs.
       </section>
     </main>
   </div>

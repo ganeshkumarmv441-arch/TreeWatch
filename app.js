@@ -6,8 +6,12 @@ const STORAGE_KEYS = {
   USERS: 'treewatch_users_v2',
   ADMINS: 'treewatch_admins_v2',
   REQUESTS: 'treewatch_admin_requests_v2',
-  SESSION: 'treewatch_session_v2'
+  SESSION: 'treewatch_session_v2',
+  GOOGLE_AI_KEY: 'treewatch_google_ai_key_v1'
 };
+
+const PHOTO_DISEASE_TERMS =
+  'Preliminary photo-based screening only (not final). Verify with a certified arborist or plant pathologist.';
 
 const DEFAULT_USERS = [
   { name: 'Community Observer', email: 'user@treewatch.in', password: 'tree123' }
@@ -144,6 +148,27 @@ function writeStore(key, data) {
   }
 }
 
+function getGoogleAiKey() {
+  try {
+    return (localStorage.getItem(STORAGE_KEYS.GOOGLE_AI_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function setGoogleAiKey(key) {
+  try {
+    const cleaned = String(key || '').trim();
+    if (cleaned) {
+      localStorage.setItem(STORAGE_KEYS.GOOGLE_AI_KEY, cleaned);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.GOOGLE_AI_KEY);
+    }
+  } catch (_) {
+    // Ignore storage errors
+  }
+}
+
 function normalizeEntryPhotos(entry) {
   if (Array.isArray(entry.photos) && entry.photos.length) return entry.photos;
   if (entry.photo) return [entry.photo];
@@ -234,6 +259,371 @@ function getMarkerColor(status) {
   if (cls === 'status-monitoring') return '#d99b26';
   if (cls === 'status-review') return '#29597d';
   return '#a33b3b';
+}
+
+/* ---------- Google Lens & Photo-Based Disease Screening ---------- */
+async function openPhotoInGoogleLens(dataUrl, statusEl) {
+  if (!dataUrl) {
+    if (statusEl) statusEl.textContent = 'Please upload a tree photo first to search with Google Lens.';
+    return;
+  }
+
+  let copied = false;
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      const resp = await fetch(dataUrl);
+      const blob = await resp.blob();
+      const pngBlob = blob.type === 'image/png' ? blob : await convertDataUrlToPngBlob(dataUrl);
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      copied = true;
+    }
+  } catch (_) {
+    copied = false;
+  }
+
+  try {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `treewatch-google-lens-${Date.now()}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (_) {
+    // Ignore download fallback errors
+  }
+
+  window.open('https://lens.google.com/', '_blank', 'noopener,noreferrer');
+
+  if (statusEl) {
+    statusEl.textContent = copied
+      ? '✓ Google Lens opened! Photo copied to clipboard & downloaded — paste (Ctrl+V) or upload it in Google Lens to cross-check disease matches (photo-based, not final).'
+      : '✓ Google Lens opened! Photo downloaded to your device — upload it in Google Lens to cross-check disease matches (photo-based, not final).';
+  }
+}
+
+function convertDataUrlToPngBlob(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('Blob failed'))), 'image/png');
+    };
+    img.onerror = () => reject(new Error('Image load failed'));
+    img.src = dataUrl;
+  });
+}
+
+function analyzePhotoPixelsLocally(dataUrl, context) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const size = 120;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+
+      let greenPx = 0;
+      let yellowPx = 0;
+      let brownPx = 0;
+      let whitePowderyPx = 0;
+      let darkLesionPx = 0;
+      const total = size * size;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        if (g > r + 15 && g > b + 15 && g > 55) {
+          greenPx++;
+        } else if (r > 150 && g > 135 && b < 110 && Math.abs(r - g) < 55) {
+          yellowPx++;
+        } else if (r > 85 && r < 185 && g > 45 && g < 125 && b < 85 && r > g + 15) {
+          brownPx++;
+        } else if (r > 205 && g > 205 && b > 205) {
+          whitePowderyPx++;
+        } else if (r < 55 && g < 55 && b < 55) {
+          darkLesionPx++;
+        }
+      }
+
+      const greenPct = Math.round((greenPx / total) * 100);
+      const yellowPct = Math.round((yellowPx / total) * 100);
+      const brownPct = Math.round((brownPx / total) * 100);
+      const whitePct = Math.round((whitePowderyPx / total) * 100);
+      const darkPct = Math.round((darkLesionPx / total) * 100);
+      const checksText = (context.checks || []).join(', ').toLowerCase();
+
+      let result;
+      if (checksText.includes('bark') || (brownPct > 28 && darkPct > 18)) {
+        result = {
+          diseaseName: 'Possible Bark Canker / Fungal Trunk Decay (Visual Screening)',
+          cause:
+            'Dark bark lesions, cracking, or deadwood areas can be caused by fungal canker pathogens (such as Botryosphaeria), mechanical trunk injury, or borer entry points.',
+          solution:
+            'Avoid peeling bark or applying unverified sealants. Keep soil and mulch away from the root flare, prune only dead twigs with sanitized tools, and schedule a certified arborist inspection.',
+          basis: `Visual photo cues: ${brownPct}% brown/woody tones, ${darkPct}% dark/lesion areas, ${greenPct}% green foliage${context.checks.length ? `; checklist: ${context.checks.join(', ')}` : ''}.`
+        };
+      } else if (checksText.includes('leaves') || yellowPct >= 14) {
+        result = {
+          diseaseName: 'Possible Leaf Chlorosis / Nutrient Deficiency or Early Leaf Spot',
+          cause:
+            'Yellowing foliage often stems from iron/nitrogen deficiency, compacted or waterlogged roots, heat stress, or early-stage fungal leaf spot infections.',
+          solution:
+            'Check root-zone drainage and soil moisture, apply organic compost mulch around the drip line (not touching the trunk), and verify specific fungal spots using Google Lens or a local horticulture lab.',
+          basis: `Visual photo cues: ${yellowPct}% yellow/chlorotic tones, ${greenPct}% healthy green tones, ${brownPct}% dry/brown areas.`
+        };
+      } else if (brownPct >= 18 || checksText.includes('branches') || checksText.includes('canopy')) {
+        result = {
+          diseaseName: 'Possible Leaf Blight / Dieback or Moisture Stress',
+          cause:
+            'Browning edges, dry twigs, or thinning canopy may result from fungal leaf blight, prolonged drought, root compaction, or vascular stress.',
+          solution:
+            'Deep-water slowly during dry periods, remove fallen diseased leaves from around the base to reduce fungal spores, avoid over-fertilizing, and monitor canopy recovery over 2–4 weeks.',
+          basis: `Visual photo cues: ${brownPct}% dry/brown tones, ${greenPct}% green foliage, ${yellowPct}% yellowing.`
+        };
+      } else if (whitePct >= 22 && greenPct >= 15) {
+        result = {
+          diseaseName: 'Possible Powdery Mildew / Surface Fungal Coating',
+          cause:
+            'Pale white patches on foliage or shoots can be caused by powdery mildew fungi thriving in humid, shaded, low-airflow canopies (or bright glare in the photo).',
+          solution:
+            'Improve air circulation via selective light thinning if safe, avoid overhead evening watering, and confirm in Google Lens before considering neem oil or horticultural soap.',
+          basis: `Visual photo cues: ${whitePct}% pale/white areas alongside ${greenPct}% green foliage.`
+        };
+      } else {
+        result = {
+          diseaseName: 'No Distinct Visual Disease Pattern Detected (General Monitoring)',
+          cause:
+            'Uploaded image shows predominantly normal foliage/bark tones without strong yellowing or necrotic spotting, though subtle pests or internal issues may not appear in a single photo.',
+          solution:
+            'Continue routine seasonal watering, mulching, and dated photo monitoring. Use "Search in Google Lens" with a close-up of affected leaves or bark for closer visual matching.',
+          basis: `Visual photo cues: ${greenPct}% green foliage, ${brownPct}% bark/brown tones, ${yellowPct}% yellow tones.`
+        };
+      }
+
+      resolve({ ...result, source: 'On-Device Visual Photo Screening' });
+    };
+
+    img.onerror = () => {
+      resolve({
+        diseaseName: 'Unable to Read Photo Pixels — Use Google Lens',
+        cause: 'The photo could not be decoded for local visual screening.',
+        solution: 'Click "Search in Google Lens" or add a Google AI API key to analyze the uploaded photo.',
+        basis: 'Photo decoding fallback.',
+        source: 'Fallback'
+      });
+    };
+    img.src = dataUrl;
+  });
+}
+
+async function analyzePhotoWithGoogleGemini(dataUrl, context, apiKey) {
+  const match = String(dataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) throw new Error('Invalid image data URL');
+
+  const mimeType = match[1];
+  const base64Data = match[2];
+
+  const promptText = [
+    'You are an arboriculture visual screening assistant inside TreeWatch.',
+    `Tree Name: ${context.treeName || 'Unknown'}`,
+    `Species: ${context.species || 'Unknown'}`,
+    `Checked Field Observations: ${(context.checks || []).join(', ') || 'None checked'}`,
+    `Additional Notes: ${context.notes || 'None'}`,
+    'Analyze the uploaded tree photograph carefully and return ONLY valid JSON (no markdown fences) with these exact string keys:',
+    '{',
+    '  "diseaseName": "Most likely visible tree disease, pest issue, or healthy/no-clear-disease observation (clearly phrased as preliminary)",',
+    '  "cause": "Concise explanation of the probable biological or environmental cause based on visible signs in the photo",',
+    '  "solution": "Practical, safe, non-destructive recommended care steps and when to consult a certified arborist",',
+    '  "basis": "1-sentence summary of what visual features were observed in the photo"',
+    '}',
+    'Remember: state clearly if the photo is unclear or shows no obvious disease.'
+  ].join('\n');
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [
+            { text: promptText },
+            { inline_data: { mime_type: mimeType, data: base64Data } }
+          ]
+        }
+      ],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: 'application/json'
+      }
+    })
+  });
+
+  if (!res.ok) {
+    throw new Error(`Google AI request failed (${res.status})`);
+  }
+
+  const payload = await res.json();
+  const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+  const parsed = JSON.parse(cleanedJson);
+
+  return {
+    diseaseName: parsed.diseaseName || 'Preliminary visual observation',
+    cause: parsed.cause || '',
+    solution: parsed.solution || '',
+    basis: parsed.basis || 'Analyzed from uploaded tree photo using Google Gemini Vision AI.',
+    source: 'Google AI (Gemini Vision)'
+  };
+}
+
+function setupDiseaseAnalysisController(cfg) {
+  const panel = document.getElementById(cfg.panelId);
+  const statusEl = document.getElementById(cfg.statusId);
+  const basisEl = document.getElementById(cfg.basisId);
+  const nameInput = document.getElementById(cfg.diseaseNameId);
+  const causeInput = document.getElementById(cfg.diseaseCauseId);
+  const solutionInput = document.getElementById(cfg.diseaseSolutionId);
+  const analyzeBtn = document.getElementById(cfg.analyzeBtnId);
+  const lensBtn = document.getElementById(cfg.lensBtnId);
+  const toggleKeyBtn = document.getElementById(cfg.toggleKeyBtnId);
+  const keyWrap = document.getElementById(cfg.keyWrapId);
+  const keyInput = document.getElementById(cfg.keyInputId);
+  const saveKeyBtn = document.getElementById(cfg.saveKeyBtnId);
+  const clearKeyBtn = document.getElementById(cfg.clearKeyBtnId);
+
+  if (!panel) return { onPhotosChanged: () => {}, readAnalysis: () => null, reset: () => {} };
+
+  if (keyInput) keyInput.value = getGoogleAiKey();
+
+  toggleKeyBtn?.addEventListener('click', () => {
+    keyWrap?.classList.toggle('hidden');
+    if (keyInput) keyInput.value = getGoogleAiKey();
+  });
+
+  saveKeyBtn?.addEventListener('click', () => {
+    const val = keyInput?.value.trim() || '';
+    setGoogleAiKey(val);
+    if (statusEl) {
+      statusEl.textContent = val
+        ? '✓ Google AI API key saved in browser. Re-analyzing photo with Google Vision...'
+        : 'API key cleared. Using on-device photo screening + Google Lens.';
+    }
+    keyWrap?.classList.add('hidden');
+    if (cfg.getPhotos().length) runAnalysis();
+  });
+
+  clearKeyBtn?.addEventListener('click', () => {
+    setGoogleAiKey('');
+    if (keyInput) keyInput.value = '';
+    if (statusEl) statusEl.textContent = 'Google AI API key removed. Using on-device photo screening + Google Lens.';
+  });
+
+  lensBtn?.addEventListener('click', () => {
+    const photos = cfg.getPhotos();
+    const latest = photos.length ? photos[photos.length - 1] : '';
+    openPhotoInGoogleLens(latest, statusEl);
+  });
+
+  async function runAnalysis() {
+    const photos = cfg.getPhotos();
+    if (!photos.length) {
+      panel.classList.add('hidden');
+      return;
+    }
+
+    panel.classList.remove('hidden');
+    const latestPhoto = photos[photos.length - 1];
+    const context = cfg.getContext();
+    const apiKey = getGoogleAiKey();
+
+    if (analyzeBtn) {
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = '⏳ Analyzing...';
+    }
+
+    if (statusEl) {
+      statusEl.textContent = apiKey
+        ? 'Analyzing uploaded tree photo with Google AI Vision...'
+        : 'Running instant photo-based visual screening (add Google AI key or click Google Lens for deeper Google matching)...';
+    }
+
+    let result = null;
+    if (apiKey) {
+      try {
+        result = await analyzePhotoWithGoogleGemini(latestPhoto, context, apiKey);
+      } catch (err) {
+        result = await analyzePhotoPixelsLocally(latestPhoto, context);
+        result.source = 'On-Device Screening (Google AI key check failed)';
+      }
+    } else {
+      result = await analyzePhotoPixelsLocally(latestPhoto, context);
+    }
+
+    if (nameInput) nameInput.value = result.diseaseName || '';
+    if (causeInput) causeInput.value = result.cause || '';
+    if (solutionInput) solutionInput.value = result.solution || '';
+    if (basisEl) {
+      basisEl.innerHTML = `<b>Observation Basis (${escapeHtml(result.source)}):</b> ${escapeHtml(result.basis)}`;
+      basisEl.classList.remove('hidden');
+    }
+    if (statusEl) {
+      statusEl.textContent = `✓ Preliminary analysis ready via ${result.source}. Based only on photo — not final.`;
+    }
+    if (analyzeBtn) {
+      analyzeBtn.disabled = false;
+      analyzeBtn.textContent = '🔬 Re-Analyze Photo';
+    }
+  }
+
+  analyzeBtn?.addEventListener('click', runAnalysis);
+
+  function onPhotosChanged(photos) {
+    if (!photos.length) {
+      reset();
+      return;
+    }
+    panel.classList.remove('hidden');
+    runAnalysis();
+  }
+
+  function readAnalysis() {
+    const diseaseName = nameInput?.value.trim() || '';
+    const cause = causeInput?.value.trim() || '';
+    const solution = solutionInput?.value.trim() || '';
+    if (!diseaseName && !cause && !solution) return null;
+    return {
+      diseaseName,
+      cause,
+      solution,
+      basis: basisEl?.textContent.trim() || '',
+      disclaimer: PHOTO_DISEASE_TERMS
+    };
+  }
+
+  function reset() {
+    panel.classList.add('hidden');
+    if (nameInput) nameInput.value = '';
+    if (causeInput) causeInput.value = '';
+    if (solutionInput) solutionInput.value = '';
+    if (basisEl) {
+      basisEl.textContent = '';
+      basisEl.classList.add('hidden');
+    }
+    if (statusEl) {
+      statusEl.textContent = 'Upload a tree photo to run preliminary visual disease screening.';
+    }
+  }
+
+  return { onPhotosChanged, readAnalysis, reset, runAnalysis };
 }
 
 /* ---------- Authentication & Registration ---------- */
@@ -555,6 +945,7 @@ function setupMultiPhotoUploader(config) {
         <div class="thumb-item">
           <img src="${escapeHtml(src)}" alt="Preview ${idx + 1}">
           <button type="button" class="thumb-remove-btn" data-idx="${idx}" title="Remove photo">✕</button>
+          <button type="button" class="thumb-lens-btn" data-lens-idx="${idx}" title="Search this photo in Google Lens">🔍 Lens</button>
         </div>
       `
       )
@@ -566,6 +957,18 @@ function setupMultiPhotoUploader(config) {
         const updated = config.getList().filter((_, i) => i !== idx);
         config.setList(updated);
         render();
+        if (typeof config.onPhotosChanged === 'function') {
+          config.onPhotosChanged(updated);
+        }
+      });
+    });
+
+    grid.querySelectorAll('.thumb-lens-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.lensIdx, 10);
+        const src = config.getList()[idx];
+        const statusEl = config.diseaseStatusId ? document.getElementById(config.diseaseStatusId) : null;
+        openPhotoInGoogleLens(src, statusEl);
       });
     });
   }
@@ -575,15 +978,22 @@ function setupMultiPhotoUploader(config) {
     if (!files.length) return;
     const compressed = await Promise.all(files.map(f => compressImageFile(f).catch(() => null)));
     const valid = compressed.filter(Boolean);
-    config.setList([...config.getList(), ...valid]);
+    const updated = [...config.getList(), ...valid];
+    config.setList(updated);
     input.value = '';
     render();
+    if (typeof config.onPhotosChanged === 'function') {
+      config.onPhotosChanged(updated);
+    }
   });
 
   clearBtn.addEventListener('click', () => {
     input.value = '';
     config.setList([]);
     render();
+    if (typeof config.onPhotosChanged === 'function') {
+      config.onPhotosChanged([]);
+    }
   });
 
   return { render };
@@ -711,15 +1121,29 @@ function openTreeModal(treeId) {
       const checks = (h.checks || []).length
         ? `<div style="margin:6px 0;font-size:11.5px;color:#1b6b4a;"><b>Checklist flags:</b> ${escapeHtml(h.checks.join(' • '))}</div>`
         : '';
+
+      const da = h.diseaseAnalysis;
+      const diseaseHtml = da && (da.diseaseName || da.cause || da.solution)
+        ? `<div class="history-disease-card">
+            <div><b>🔬 Photo Disease Screening:</b> ${escapeHtml(da.diseaseName || 'Not specified')}</div>
+            ${da.cause ? `<div><b>Probable Cause:</b> ${escapeHtml(da.cause)}</div>` : ''}
+            ${da.solution ? `<div><b>Suggested Solution:</b> ${escapeHtml(da.solution)}</div>` : ''}
+            <div class="history-disease-disclaimer">⚠️ ${escapeHtml(da.disclaimer || PHOTO_DISEASE_TERMS)}</div>
+          </div>`
+        : '';
+
       const entryPhotos = normalizeEntryPhotos(h);
       const photosGridHtml = entryPhotos.length
         ? `<div class="history-photo-grid">
             ${entryPhotos
               .map(
                 (src, pIdx) => `
-                <a href="${escapeHtml(src)}" target="_blank" rel="noopener" title="Open full photo">
-                  <img src="${escapeHtml(src)}" alt="Inspection ${escapeHtml(h.date)} photo ${pIdx + 1}">
-                </a>
+                <div class="history-photo-card">
+                  <a href="${escapeHtml(src)}" target="_blank" rel="noopener" title="Open full photo">
+                    <img src="${escapeHtml(src)}" alt="Inspection ${escapeHtml(h.date)} photo ${pIdx + 1}">
+                  </a>
+                  <button type="button" class="thumb-lens-btn modal-lens-btn" data-hist-idx="${idx}" data-photo-idx="${pIdx}" title="Search in Google Lens">🔍 Lens</button>
+                </div>
               `
               )
               .join('')}
@@ -737,6 +1161,7 @@ function openTreeModal(treeId) {
           </div>
           ${checks}
           <p>${escapeHtml(h.notes || 'No additional field notes recorded for this date.')}</p>
+          ${diseaseHtml}
           ${photosGridHtml}
         </div>
       `;
@@ -784,6 +1209,18 @@ function openTreeModal(treeId) {
 
   modal.classList.remove('hidden');
   wireModalDismissal(modal);
+
+  modal.querySelectorAll('.modal-lens-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const hIdx = parseInt(btn.dataset.histIdx, 10);
+      const pIdx = parseInt(btn.dataset.photoIdx, 10);
+      const entry = sortedHistory[hIdx];
+      const photos = entry ? normalizeEntryPhotos(entry) : [];
+      if (photos[pIdx]) {
+        openPhotoInGoogleLens(photos[pIdx], null);
+      }
+    });
+  });
 
   document.getElementById('modalAddInspectionBtn')?.addEventListener('click', () => {
     closeAllModals();
@@ -978,6 +1415,7 @@ function renderStatsCards(containerId, trees) {
 
 /* ---------- User Dashboard Initialization ---------- */
 let userPhotoUploader = null;
+let userDiseaseController = null;
 
 function populateUserExistingTreeDropdown() {
   const select = document.getElementById('uExistingTreeSelect');
@@ -1054,6 +1492,19 @@ function selectExistingTreeInUserForm(treeId) {
   document.getElementById('add-tree')?.scrollIntoView({ behavior: 'smooth' });
 }
 
+function getUserCheckedObservations() {
+  return [
+    ['uLeaves', 'Leaves / leaf colour concern'],
+    ['uBranches', 'Dry or damaged branches'],
+    ['uBark', 'Bark / trunk damage'],
+    ['uCanopy', 'Sparse canopy / leaf loss'],
+    ['uBuds', 'Buds or new shoots observed'],
+    ['uSoil', 'Soil very dry / waterlogged']
+  ]
+    .filter(([cid]) => document.getElementById(cid)?.checked)
+    .map(([, label]) => label);
+}
+
 function initUserDashboard() {
   const session = getSession();
   if (!session || session.role !== 'user') {
@@ -1075,15 +1526,42 @@ function initUserDashboard() {
   setUserFormMode('new');
   document.getElementById('uObsDate').value = todayIso();
 
+  userDiseaseController = setupDiseaseAnalysisController({
+    panelId: 'uDiseasePanel',
+    statusId: 'uDiseaseStatus',
+    basisId: 'uDiseaseBasis',
+    diseaseNameId: 'uDiseaseName',
+    diseaseCauseId: 'uDiseaseCause',
+    diseaseSolutionId: 'uDiseaseSolution',
+    analyzeBtnId: 'uAnalyzeDiseaseBtn',
+    lensBtnId: 'uOpenGoogleLensBtn',
+    toggleKeyBtnId: 'uToggleApiKeyBtn',
+    keyWrapId: 'uApiKeyWrap',
+    keyInputId: 'uGoogleApiKeyInput',
+    saveKeyBtnId: 'uSaveApiKeyBtn',
+    clearKeyBtnId: 'uClearApiKeyBtn',
+    getPhotos: () => pendingUserPhotos,
+    getContext: () => ({
+      treeName: document.getElementById('uTreeName')?.value.trim() || '',
+      species: document.getElementById('uSpecies')?.value.trim() || '',
+      checks: getUserCheckedObservations(),
+      notes: document.getElementById('uNotes')?.value.trim() || ''
+    })
+  });
+
   userPhotoUploader = setupMultiPhotoUploader({
     inputId: 'uPhoto',
     wrapId: 'uPhotoPreviewWrap',
     gridId: 'uPhotoPreviewGrid',
     countLabelId: 'uPhotoCountLabel',
     clearBtnId: 'uClearPhotoBtn',
+    diseaseStatusId: 'uDiseaseStatus',
     getList: () => pendingUserPhotos,
     setList: arr => {
       pendingUserPhotos = arr;
+    },
+    onPhotosChanged: photos => {
+      userDiseaseController?.onPhotosChanged(photos);
     }
   });
 
@@ -1108,25 +1586,18 @@ function initUserDashboard() {
     e.preventDefault();
     const trees = getTrees();
     const treeId = document.getElementById('uTreeId').value.trim().toUpperCase();
-    const checks = [
-      ['uLeaves', 'Leaves / leaf colour concern'],
-      ['uBranches', 'Dry or damaged branches'],
-      ['uBark', 'Bark / trunk damage'],
-      ['uCanopy', 'Sparse canopy / leaf loss'],
-      ['uBuds', 'Buds or new shoots observed'],
-      ['uSoil', 'Soil very dry / waterlogged']
-    ]
-      .filter(([cid]) => document.getElementById(cid)?.checked)
-      .map(([, label]) => label);
+    const checks = getUserCheckedObservations();
 
     const photosForEntry = [...pendingUserPhotos];
+    const diseaseAnalysis = userDiseaseController?.readAnalysis() || null;
     const obsEntry = {
       date: document.getElementById('uObsDate').value || todayIso(),
       status: document.getElementById('uStatus').value,
       checks,
       notes: document.getElementById('uNotes').value.trim(),
       photo: photosForEntry[0] || '',
-      photos: photosForEntry
+      photos: photosForEntry,
+      diseaseAnalysis
     };
 
     const existingIdx = trees.findIndex(t => t.id.toLowerCase() === treeId.toLowerCase());
@@ -1167,6 +1638,7 @@ function initUserDashboard() {
     userForm.reset();
     pendingUserPhotos = [];
     userPhotoUploader?.render();
+    userDiseaseController?.reset();
     setUserFormMode('new');
     document.getElementById('uObsDate').value = todayIso();
     document.getElementById('uFormMessage').textContent = `✓ Inspection saved under ${treeId} (${obsEntry.date}) with ${photosForEntry.length} photo(s).`;
@@ -1178,6 +1650,7 @@ function initUserDashboard() {
     userForm?.reset();
     pendingUserPhotos = [];
     userPhotoUploader?.render();
+    userDiseaseController?.reset();
     setUserFormMode('new');
     document.getElementById('uObsDate').value = todayIso();
   });
@@ -1261,6 +1734,20 @@ function renderUserTrees() {
 
 /* ---------- Admin Dashboard Initialization ---------- */
 let adminPhotoUploader = null;
+let adminDiseaseController = null;
+
+function getAdminCheckedObservations() {
+  return [
+    ['leaves', 'Leaves / leaf colour concern'],
+    ['branches', 'Dry or damaged branches'],
+    ['bark', 'Bark / trunk damage'],
+    ['canopy', 'Sparse canopy / leaf loss'],
+    ['buds', 'Buds or new shoots observed'],
+    ['soil', 'Soil appears very dry / waterlogged']
+  ]
+    .filter(([cid]) => document.getElementById(cid)?.checked)
+    .map(([, label]) => label);
+}
 
 function initAdminDashboard() {
   const session = getSession();
@@ -1281,15 +1768,42 @@ function initAdminDashboard() {
   document.getElementById('treeId').value = generateNextTreeId();
   document.getElementById('obsDate').value = todayIso();
 
+  adminDiseaseController = setupDiseaseAnalysisController({
+    panelId: 'aDiseasePanel',
+    statusId: 'aDiseaseStatus',
+    basisId: 'aDiseaseBasis',
+    diseaseNameId: 'aDiseaseName',
+    diseaseCauseId: 'aDiseaseCause',
+    diseaseSolutionId: 'aDiseaseSolution',
+    analyzeBtnId: 'aAnalyzeDiseaseBtn',
+    lensBtnId: 'aOpenGoogleLensBtn',
+    toggleKeyBtnId: 'aToggleApiKeyBtn',
+    keyWrapId: 'aApiKeyWrap',
+    keyInputId: 'aGoogleApiKeyInput',
+    saveKeyBtnId: 'aSaveApiKeyBtn',
+    clearKeyBtnId: 'aClearApiKeyBtn',
+    getPhotos: () => pendingAdminPhotos,
+    getContext: () => ({
+      treeName: document.getElementById('treeName')?.value.trim() || '',
+      species: document.getElementById('species')?.value.trim() || '',
+      checks: getAdminCheckedObservations(),
+      notes: document.getElementById('notes')?.value.trim() || ''
+    })
+  });
+
   adminPhotoUploader = setupMultiPhotoUploader({
     inputId: 'photo',
     wrapId: 'photoPreviewWrap',
     gridId: 'photoPreviewGrid',
     countLabelId: 'photoCountLabel',
     clearBtnId: 'clearPhotoBtn',
+    diseaseStatusId: 'aDiseaseStatus',
     getList: () => pendingAdminPhotos,
     setList: arr => {
       pendingAdminPhotos = arr;
+    },
+    onPhotosChanged: photos => {
+      adminDiseaseController?.onPhotosChanged(photos);
     }
   });
 
@@ -1316,21 +1830,12 @@ function initAdminDashboard() {
     const editId = document.getElementById('editId').value.trim();
     const treeId = document.getElementById('treeId').value.trim().toUpperCase();
 
-    const checks = [
-      ['leaves', 'Leaves / leaf colour concern'],
-      ['branches', 'Dry or damaged branches'],
-      ['bark', 'Bark / trunk damage'],
-      ['canopy', 'Sparse canopy / leaf loss'],
-      ['buds', 'Buds or new shoots observed'],
-      ['soil', 'Soil appears very dry / waterlogged']
-    ]
-      .filter(([cid]) => document.getElementById(cid)?.checked)
-      .map(([, label]) => label);
-
+    const checks = getAdminCheckedObservations();
     const obsDate = document.getElementById('obsDate').value || todayIso();
     const status = document.getElementById('status').value;
     const notes = document.getElementById('notes').value.trim();
     const photosForEntry = [...pendingAdminPhotos];
+    const diseaseAnalysis = adminDiseaseController?.readAnalysis() || null;
 
     const targetIndex = trees.findIndex(
       t => t.id.toLowerCase() === (editId || treeId).toLowerCase()
@@ -1342,7 +1847,8 @@ function initAdminDashboard() {
       checks,
       notes,
       photo: photosForEntry[0] || '',
-      photos: photosForEntry
+      photos: photosForEntry,
+      diseaseAnalysis
     };
 
     if (targetIndex >= 0) {
@@ -1414,6 +1920,7 @@ function resetAdminTreeForm() {
   document.getElementById('obsDate').value = todayIso();
   pendingAdminPhotos = [];
   adminPhotoUploader?.render();
+  adminDiseaseController?.reset();
 }
 
 function loadTreeIntoAdminForm(treeId) {
@@ -1440,6 +1947,7 @@ function loadTreeIntoAdminForm(treeId) {
   document.getElementById('reviewed').checked = Boolean(tree.reviewed);
   pendingAdminPhotos = [];
   adminPhotoUploader?.render();
+  adminDiseaseController?.reset();
 
   document.getElementById('manage')?.scrollIntoView({ behavior: 'smooth' });
 }

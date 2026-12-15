@@ -78,3 +78,4 @@ Because modern browsers restrict **Camera access (`html5-qrcode`)** and **Geoloc
   - Without an API key, TreeWatch automatically runs an instant on-device visual photo screening fallback so the feature works immediately.
 - **Terms & Disclaimer (Not Final):**
   - Every screening panel and saved inspection history entry displays a prominent notice stating that disease names, causes, and solutions are **based only on uploaded photos and visual observations and are NOT final**. Always consult a certified arborist or plant pathologist for final diagnosis and treatment.
+  TreeWatch project documentation updated.
